@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Helix box explorer</title>
+<link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
 <meta name="claude:search" content="Interactive 3D viewer for helix boxes, the transverse surfaces used to build Birkhoff sections in torus-invariant flows. Enter integers p and q, then see the surface in a cube, a cylinder and a torus times an interval, drag a slider to glue the faces, and fade in the solid's boundary. Coloured sheets on white, with the binding orbit and boundary curves drawn. A topology and dynamical systems visualisation.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&display=swap">
 <style>
@@ -58,7 +59,8 @@ i{font-style:italic}.r{color:var(--red)}.b{color:var(--blue)}small{font-size:14p
 <p>The box has coordinates (<i>x</i>, <i>y</i>, <i>t</i>) and flow <i>X</i> = ∂<sub>y</sub>. The binding <i>ν</i> is the orbit <i>x</i> = <i>t</i> = 1/2. Each sheet joins <i>ν</i> to a curve <i>λ</i><sub>i</sub> on the faces of the cube:</p>
 <p><i>φ</i><sub>i</sub>(<i>s</i>, <i>ρ</i>) = ((1−<i>ρ</i>)<i>s</i> + <i>ρ y</i>(<i>s</i>), <i>ρ r</i>(<i>s</i>), <i>θ</i>(<i>s</i>))</p>
 <p>Since <i>θ</i> is strictly monotone in <i>s</i>, the sheets are transverse to <i>X</i> away from <i>ν</i>. When the faces are glued, <i>t</i> becomes the radial direction, with <i>t</i> = 0 innermost.</p>
-<p><small>Construction: Lemma 5.2 of R. Cardona and A. Rechtman, <a href="https://arxiv.org/abs/2206.14732">Periodic orbits and Birkhoff sections of stable Hamiltonian structures</a>. The choice of parameter <i>s</i>, the splitting into parallel copies when gcd(<i>p</i>, <i>q</i>) &gt; 1, and the topology count are worked out for this page.</small></p></div></div></section>
+<p><small>Construction: Lemma 5.2 of R. Cardona and A. Rechtman, <a href="https://arxiv.org/abs/2206.14732">Periodic orbits and Birkhoff sections of stable Hamiltonian structures</a>. The choice of parameter <i>s</i>, the splitting into parallel copies when gcd(<i>p</i>, <i>q</i>) &gt; 1, and the topology count are worked out for this page.</small></p>
+<p><small>© Robert Cardona. Licensed under <a rel="license" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Part of <a href="https://robert-cardona-ub.github.io/maths_assets/">Maths assets</a>.</small></p></div></div></section>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script>
 // ---------- geometry of the helix box (pure functions) ----------
