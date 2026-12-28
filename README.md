@@ -15,3 +15,7 @@ To run a local copy, download its HTML file and open it in a browser. An interne
 1. Add the HTML file to this folder.
 2. Add an entry to `index.html` and to the table above.
 3. Commit and push to `main`. GitHub Pages updates the site within a few minutes.
+
+## Licence
+
+© Robert Cardona. Licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): you may share and adapt this material, including commercially, if you give appropriate credit, link to the licence and indicate changes. See [LICENSE](LICENSE).
