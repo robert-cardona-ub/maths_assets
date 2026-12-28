@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Helix box explorer</title>
+<meta name="claude:search" content="Interactive 3D viewer for helix boxes, the transverse surfaces used to build Birkhoff sections in torus-invariant flows. Enter integers p and q, then see the surface in a cube, a cylinder and a torus times an interval, drag a slider to glue the faces, and fade in the solid's boundary. Coloured sheets on white, with the binding orbit and boundary curves drawn. A topology and dynamical systems visualisation.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1217);--ink:light-dark(#10131a,#eef0f3);--dim:light-dark(#565b66,#a9afba);--line:light-dark(#d4d6db,#343a45);--red:light-dark(#c1121f,#ff6470);--blue:light-dark(#0b4f8a,#6db7f5);--stage:light-dark(#fff3c9,#1b1a14)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Literata,Georgia,serif;overflow-x:clip}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.05;margin:0;font-weight:600}h2{font-size:22px;line-height:1.2;margin:0 0 8px;font-weight:600}
+p{margin:0 0 12px;max-width:66ch}a{color:var(--blue)}
+.w{max-width:1240px;margin:auto;padding:0 16px}
+button,input{font:inherit;color:inherit}:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header.w{padding-block:20px 14px;display:flex;flex-wrap:wrap;gap:14px 36px;align-items:end;justify-content:space-between}
+.pq{display:flex;gap:18px;flex-wrap:wrap}.pq label{font-style:italic;font-size:22px;margin-right:8px}
+.st{display:flex;align-items:center}.st button,.st input{height:44px;border:1px solid var(--line);background:var(--bg)}
+.st button{width:44px;font-size:20px;cursor:pointer}.st input{width:54px;text-align:center;font-size:19px;border-inline:0;border-radius:0;appearance:textfield;-moz-appearance:textfield}
+.st input::-webkit-inner-spin-button{appearance:none}
+#msg{color:var(--red);min-height:0;margin:0 0 10px}#msg:empty{display:none}
+</style>
+<header class="w"><h1>Helix box</h1>
+<div class="pq"><div class="st"><label for="p">p</label><button data-s="p,-1" aria-label="Decrease p">−</button><input id="p" type="number" min="-12" max="12" value="2"><button data-s="p,1" aria-label="Increase p">+</button></div>
+<div class="st"><label for="q">q</label><button data-s="q,-1" aria-label="Decrease q">−</button><input id="q" type="number" min="-12" max="12" value="1"><button data-s="q,1" aria-label="Increase q">+</button></div></div></header>
+<div class="w"><p id="msg" role="status"></p></div>
+<style>
+#stage{position:relative;background:var(--stage);height:clamp(330px,56vh,640px);overflow:hidden}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+#stage span{position:absolute;left:0;top:0;pointer-events:none;font-style:italic;font-size:19px;font-weight:600;line-height:1;text-shadow:0 0 4px var(--stage),0 0 4px var(--stage),0 0 4px var(--stage)}
+#load{position:absolute;inset:0;display:grid;place-content:center;padding:20px;margin:auto;pointer-events:none}
+#forms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+#forms button{background:var(--stage);border:2px solid transparent;padding:4px 4px 8px;cursor:pointer;font-size:15px;line-height:1.2}
+#forms button[aria-pressed=true]{border-color:var(--ink);font-weight:600}#forms canvas{display:block;width:100%;aspect-ratio:4/3}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{min-height:44px;padding:0 14px;border:1px solid var(--line);background:var(--bg);border-radius:22px;cursor:pointer;font-size:15px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sl{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:12px;align-items:center;min-height:44px}.sl input{width:100%;height:44px;accent-color:var(--ink)}
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:18px 48px;padding-block:16px 32px}.ctl b{display:block;margin:6px 0;font-weight:600;font-size:15px}
+</style>
+<div id="stage"><p id="load">Loading the 3D view…</p></div>
+<div class="w"><div id="forms"></div>
+<div class="ctl"><div>
+<div class="sl"><label for="m">Glue faces</label><input id="m" type="range" min="0" max="2" step="0.005" value="0"></div>
+<div class="sl"><label for="op">Sheet opacity</label><input id="op" type="range" min="0" max="1" step="0.02" value="0.9"></div>
+<div class="sl"><label for="wo">Boundary opacity</label><input id="wo" type="range" min="0" max="1" step="0.02" value="0"></div>
+<b>Glue first</b><div class="row" id="ord"><button class="chip" data-o="x">x = 0 to x = 1</button><button class="chip" data-o="y">y = 0 to y = 1</button></div>
+</div><div><b>Show</b><div class="row" id="tog"></div><b>Examples (p, q)</b><div class="row" id="pre"></div></div></div></div>
+<style>
+.info{border-top:1px solid var(--line);padding-block:28px 48px}.info .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:28px 48px}
+dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 18px;align-items:baseline}dt{font-size:26px;font-weight:600;line-height:1.1}dd{margin:0}
+i{font-style:italic}.r{color:var(--red)}.b{color:var(--blue)}small{font-size:14px;color:var(--dim)}
+</style>
+<section class="info"><div class="w g"><div><h2 id="cls"></h2><dl id="facts"></dl></div>
+<div><h2>What is drawn</h2>
+<p>The box has coordinates (<i>x</i>, <i>y</i>, <i>t</i>) and flow <i>X</i> = ∂<sub>y</sub>. The binding <i>ν</i> is the orbit <i>x</i> = <i>t</i> = 1/2. Each sheet joins <i>ν</i> to a curve <i>λ</i><sub>i</sub> on the faces of the cube:</p>
+<p><i>φ</i><sub>i</sub>(<i>s</i>, <i>ρ</i>) = ((1−<i>ρ</i>)<i>s</i> + <i>ρ y</i>(<i>s</i>), <i>ρ r</i>(<i>s</i>), <i>θ</i>(<i>s</i>))</p>
+<p>Since <i>θ</i> is strictly monotone in <i>s</i>, the sheets are transverse to <i>X</i> away from <i>ν</i>. When the faces are glued, <i>t</i> becomes the radial direction, with <i>t</i> = 0 innermost.</p>
+<p><small>Construction: Lemma 5.2 of R. Cardona and A. Rechtman, <a href="https://arxiv.org/abs/2206.14732">Periodic orbits and Birkhoff sections of stable Hamiltonian structures</a>. The choice of parameter <i>s</i>, the splitting into parallel copies when gcd(<i>p</i>, <i>q</i>) &gt; 1, and the topology count are worked out for this page.</small></p></div></div></section>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script>
+// ---------- geometry of the helix box (pure functions) ----------
+const gcd=(a,b)=>b?gcd(b,a%b):a, clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+// u in [0,4): walk round the square {y=const}: bottom centre, left, top, right, back
+function sq(u){u=((u%4)+4)%4;return u<=.5?[.5-u,0]:u<=1.5?[0,u-.5]:u<=2.5?[u-1.5,1]:u<=3.5?[1,3.5-u]:[4.5-u,0]}
+function ang(u){const k=Math.floor(u/4+1e-12),v=Math.max(0,u-4*k),[x,t]=sq(v);let a=Math.atan2(.5-x,.5-t);if(a<-1e-9)a+=2*Math.PI;return a+2*Math.PI*k}
+// sheets: each {us:[u], S:[y on binding], Y:[y on lambda]} with y in [0,1]
+function helixBox(p,q){
+  const neg=p*q<0,P=Math.abs(p),Q=Math.abs(q),d=gcd(P,Q),a=P/d,b=Q/d,sheets=[];
+  for(let k=0;k<d;k++){
+    const nodes=[]; // S takes the value n/a at angle of u; same integer levels as Y
+    for(let m=0;m<=2*a;m++)for(let j=k?1:0;j<(k?b+1:b);j++)
+      nodes.push({u:4*m+(k?1.5+(j-k/d)/b:j?1.5+j/b:0),n:j+m*b});
+    const cut=nodes.map((n,i)=>n.n%a?-1:i).filter(i=>i>=0);
+    const Yof=u=>{const m=Math.floor(u/4+1e-12);return b/a*(m+clamp(u-4*m-1.5,0,1))+k/(d*a)};
+    for(let c=0;c<b;c++){
+      const i0=cut[c],i1=cut[c+1],base=nodes[i0].n/a,us=[],S=[],Y=[];
+      for(let i=i0;i<i1;i++){
+        const A=nodes[i],B=nodes[i+1],br=[A.u];
+        for(let m=Math.floor(A.u/4);m<=B.u/4;m++)for(const e of[.5,1.5,2.5,3.5]){const v=4*m+e;if(v>A.u+1e-9&&v<B.u-1e-9)br.push(v)}
+        br.push(B.u);const ta=ang(A.u),tb=ang(B.u),rate=(B.n-A.n)/a/(B.u-A.u);
+        for(let h=0;h<br.length-1;h++){const L=br[h+1]-br[h],n=Math.max(2,Math.ceil(L*36),Math.ceil(L*Math.max(rate,b/a)*70));
+          for(let g=(i===i0&&!h)?0:1;g<=n;g++){const u=br[h]+L*g/n,s=A.n/a+(B.n-A.n)/a*(ang(u)-ta)/(tb-ta);
+            us.push(u);S.push(s-base);Y.push(clamp(Yof(u)-base,0,1))}}
+      }
+      if(neg)for(const v of[S,Y])v.forEach((y,i)=>v[i]=1-y);
+      sheets.push({us,S,Y});
+    }
+  }
+  return{sheets,P,Q,d,a,b,neg};
+}
+</script>
+<script>{
+const $=i=>document.getElementById(i),el=(t,p)=>Object.assign(document.createElement(t),p);
+const stage=$('stage'),RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const forms=['Cube','Cylinder','Torus × interval'];
+let S={p:2,q:1,m:0,op:.9,wo:0,ord:'x',on:{g1:1,g0:1,nu:1,lam:0,box:1,flow:0}},az=.55,elv=.38,zoom=1,hb,dirty=true,anim=null;
+const defs=[['g1','γ₁'],['g0','Copies of γ₀'],['nu','Binding ν'],['lam','Curves λᵢ'],['box','Box'],['flow','Flow X']];
+const pres=[[1,1],[2,1],[1,2],[3,2],[2,-3],[5,3],[2,2]];
+const cams={x:[[.55,.38],[.6,.36],[1.0,.42]],y:[[.55,.38],[.95,.36],[.55,.42]]};
+$('tog').innerHTML=defs.map(([k,n])=>`<button class="chip" data-k="${k}">${n}</button>`).join('');
+$('pre').innerHTML=pres.map(a=>`<button class="chip" data-p="${a}">(${a.join(', ').replace('-','−')})</button>`).join('');
+$('forms').innerHTML=forms.map((f,i)=>`<button data-f="${i}"><canvas width="300" height="225"></canvas>${f}</button>`).join('');
+
+const R0=.85,RR=2.35,ease=t=>t*t*(3-2*t);
+// gluing map: box -> R^3, m in [0,2]
+function mapper(m,ord){
+  const a1=ease(clamp(m,0,1)),a2=ease(clamp(m-1,0,1)),w=1+a1*(2*Math.PI*R0-1),L=1+a1*1.6+a2*(2*Math.PI*RR-2.6),r=a1>1e-4?w/(2*Math.PI*a1):0,R=a2>1e-4?L/(2*Math.PI*a2):0;
+  return(x,y,t,o)=>{
+    const f=(ord==='x'?x:y)-.5,g=(ord==='x'?y:x)-.5,h=t-.5;let A,B,C=g*L;
+    if(r){const F=f*2*Math.PI*a1;A=(r+h)*Math.sin(F);B=(r+h)*Math.cos(F)-(m<1?r:0)}else{A=f*w;B=h}
+    if(R){const G=g*2*Math.PI*a2;C=(R+B)*Math.sin(G);B=(R+B)*Math.cos(G)-R}
+    if(ord==='x'){o[0]=A;o[1]=B;o[2]=-C}else{o[0]=C;o[1]=B;o[2]=-A}return o}
+}
+if(!window.THREE)$('load').textContent='The 3D library could not load. Check the connection and reload.';
+else{
+const T=THREE;let ren;
+try{ren=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true})}catch(e){$('load').textContent='This browser has WebGL turned off, so the 3D view cannot be drawn.'}
+if(ren){
+$('load').remove();stage.append(ren.domElement);const cv=ren.domElement;cv.setAttribute('role','img');
+const scene=new T.Scene(),cam=new T.PerspectiveCamera(32,1,.1,100),grp=new T.Group();scene.add(grp);
+scene.add(new T.HemisphereLight(0xffffff,0x9a8f80,.75));const sun=new T.DirectionalLight(0xffffff,.55);scene.add(sun);
+const pal=['#e8a317','#2a9d8f','#8e6bbf','#e76f3c','#5b8def','#d26a9b','#7f9b34','#3bb0c9','#b5793a','#6a74c9','#c94f4f','#4c9a63'];
+const col=v=>{const d=el('i');d.style.color=`var(${v})`;document.body.append(d);const c=getComputedStyle(d).color;d.remove();const x=el('canvas',{width:1,height:1}).getContext('2d');x.fillStyle=c;x.fillRect(0,0,1,1);const k=x.getImageData(0,0,1,1).data;return new T.Color(k[0]/255,k[1]/255,k[2]/255)};
+let parts=[],labs=[];const NR=20,NS=8;
+const clear=()=>{for(const o of parts){grp.remove(o.mesh);o.mesh.geometry.dispose();o.mesh.material.dispose()}parts=[];labs.forEach(l=>l.e.remove());labs=[]};
+function add(kind,src,idx,mat){const n=src.length/3,g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(kind==='tube'?n*NS*3:n*3),3));g.setIndex(idx);const mesh=new T.Mesh(g,mat);mesh.frustumCulled=false;grp.add(mesh);const o={kind,src,mesh,n};parts.push(o);return o}
+function tube(pts,key,c,rad,arrow){const n=pts.length,ix=[];for(let i=0;i<n-1;i++)for(let j=0;j<NS;j++){const a=i*NS+j,b=i*NS+(j+1)%NS;ix.push(a,b,a+NS,b,b+NS,a+NS)}
+  const o=add('tube',pts.flat(),ix,new T.MeshLambertMaterial({color:c,emissive:c,emissiveIntensity:.35,side:T.DoubleSide}));o.key=key;o.rad=rad;o.arrow=arrow}
+const seg=(A,B,n=60)=>Array.from({length:n+1},(_,i)=>A.map((v,k)=>v+(B[k]-v)*i/n));
+function build(){
+  clear();hb=helixBox(S.p,S.q);const red=col('--red'),blue=col('--blue'),ink=col('--ink'),dim=col('--dim');
+  hb.sheets.forEach((sh,i)=>{const c=new T.Color(pal[i%12]),src=[],ix=[],lam=[],n=sh.us.length,W=NR+1;let top=[];
+    const flush=()=>{if(top.length>1)tube(top,'g1',red,.017);top=[]};
+    sh.us.forEach((u,s)=>{const[x,t]=sq(u),v=((u%4)+4)%4;
+      for(let r=0;r<=NR;r++){const e=r/NR;src.push(.5+e*(x-.5),(1-e)*sh.S[s]+e*sh.Y[s],.5+e*(t-.5))}
+      const P=[x,sh.Y[s],t];lam.push(P);if(v>=1.5-1e-7&&v<=2.5+1e-7)top.push(P);else flush();
+      if(s<n-1)for(let r=0;r<NR;r++){const a=s*W+r;ix.push(a,a+1,a+W,a+1,a+W+1,a+W)}});flush();
+    add('sheet',src,ix,new T.MeshLambertMaterial({color:c,side:T.DoubleSide,transparent:true,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1})).key='sheet';
+    tube(lam,'lam',c.clone().multiplyScalar(.72),.012)});
+  for(let j=0;j<=hb.P;j++)tube(seg([0,j/hb.P,0],[1,j/hb.P,0]),'g0',blue,.015);
+  tube(seg([.5,0,.5],[.5,1,.5],90),'nu',ink,.022);
+  for(const a of[0,1])for(const b of[0,1]){tube(seg([0,a,b],[1,a,b]),'box',dim,.005);tube(seg([a,0,b],[a,1,b],90),'box',dim,.005);tube(seg([a,b,0],[a,b,1],12),'box',dim,.005)}
+  for(const x of[.12,.88])for(const t of[.2,.8])tube(seg([x,.1,t],[x,.9,t],60),'flow',dim,.009,1);
+  // boundary faces: axis fixed at 0 or 1; faces that get glued fade out in shape()
+  for(const ax of['t','y','x'])for(const v of[0,1]){const N=64,src=[],ix=[];
+    for(let i=0;i<=N;i++)for(let j=0;j<=N;j++){const a=i/N,b=j/N;src.push(...(ax==='t'?[a,b,v]:ax==='y'?[a,v,b]:[v,a,b]));
+      if(i<N&&j<N){const z=i*(N+1)+j;ix.push(z,z+1,z+N+1,z+1,z+N+2,z+N+1)}}
+    const o=add('sheet',src,ix,new T.MeshLambertMaterial({color:'#8fa9c4',side:T.DoubleSide,transparent:true}));o.key='wall';o.ax=ax;o.mesh.renderOrder=1}
+  const g=hb.sheets[0],k=g.us.findIndex(u=>((u%4)+4)%4>=1.85),y=g.Y[Math.max(0,k)],X=sq(g.us[Math.max(0,k)])[0];
+  [['γ₁',[X,y,1.13],'g1','--red'],['γ₀',[.8,0,-.12],'g0','--blue'],['ν',[.5,-.07,.56],'nu','--ink'],['x',[1.08,0,-.02],'ax','--dim'],['y',[1.09,.6,0],'ax','--dim'],['t',[-.07,0,.6],'ax','--dim']].forEach(([s,at,key,c])=>{const e=el('span',{textContent:s});e.style.color=`var(${c})`;stage.append(e);labs.push({e,at,key})});
+  const G=hb.d,pr=`${S.p}`.replace('-','−'),qr=`${S.q}`.replace('-','−');
+  $('cls').innerHTML=`[<span class="r">γ₁</span>] = ${pr}[<span class="b">γ₀</span>] ${S.q<0?'−':'+'} ${hb.Q}[ν]`;
+  $('facts').innerHTML=[[hb.Q,`sheet${hb.Q>1?'s':''} in the cube, one for each curve λ<sub>i</sub>`],[hb.P,`parallel ${hb.P>1?'copies':'copy'} of γ₀ on the torus t = 0`],[hb.P+hb.Q-1,`segment${hb.P+hb.Q>2?'s':''} of γ₁ in the top square t = 1`],
+   [`${hb.a}/${hb.b}`,`turn${hb.a/hb.b===1?'':'s'} around ν, on average, along each sheet (θ′ ${hb.neg?'&lt;':'&gt;'} 0)`],
+   [hb.Q===1?'Yes':'No',hb.Q===1?'embedded along ν: a single sheet ends there':`not embedded along ν: ${hb.Q} sheets meet there. It is embedded elsewhere`],
+   [G,G>1?`disjoint surfaces away from ν, since gcd(p, q) = ${G} and γ₁ is ${G} parallel curves. Each is a sphere with ${hb.a+2} holes`:`connected surface, a sphere with ${hb.a+2} holes (Euler characteristic −${hb.a})`]].map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('');
+  cv.setAttribute('aria-label',`3D helix box for p = ${S.p}, q = ${S.q}`);
+}
+let ctr=[0,0,0],rad=1,M;
+function shape(m){
+  M=mapper(m,S.ord);const o=[0,0,0],lo=[9,9,9],hi=[-9,-9,-9];
+  for(const x of[0,.125,.25,.375,.5,.625,.75,.875,1])for(const y of[0,.125,.25,.375,.5,.625,.75,.875,1])for(const t of[0,1]){M(x,y,t,o);for(let k=0;k<3;k++){lo[k]=Math.min(lo[k],o[k]);hi[k]=Math.max(hi[k],o[k])}}
+  ctr=lo.map((v,k)=>(v+hi[k])/2);rad=0;for(let i=0;i<=16;i++)for(let j=0;j<=16;j++)for(const t of[0,1]){M(i/16,j/16,t,o);rad=Math.max(rad,Math.hypot(o[0]-ctr[0],o[1]-ctr[1],o[2]-ctr[2]))}const sc=rad/.87;
+  for(const p of parts){const fade=p.key!=='wall'||p.ax==='t'?1:clamp(((p.ax===S.ord?1:2)-m)/.15,0,1),po=p.key==='wall'?S.wo*fade:S.op;p.mesh.visible=p.kind==='sheet'?po>.01:!!S.on[p.key];if(!p.mesh.visible)continue;
+    const A=p.mesh.geometry.attributes.position.array,s=p.src;
+    if(p.kind==='sheet'){for(let i=0;i<s.length;i+=3){M(s[i],s[i+1],s[i+2],o);A[i]=o[0];A[i+1]=o[1];A[i+2]=o[2]}p.mesh.material.opacity=po;p.mesh.material.depthWrite=po>(p.key==='wall'?.95:.6)}
+    else{const n=p.n,Q=new Float32Array(n*3);for(let i=0;i<n;i++){M(s[3*i],s[3*i+1],s[3*i+2],o);Q.set(o,3*i)}
+      let N=null;const rr=p.rad*Math.pow(sc,.85);
+      for(let i=0;i<n;i++){const a=3*Math.max(0,i-1),b=3*Math.min(n-1,i+1);let t=[Q[b]-Q[a],Q[b+1]-Q[a+1],Q[b+2]-Q[a+2]];const l=Math.hypot(...t)||1;t=t.map(v=>v/l);
+        if(!N)N=Math.abs(t[1])<.8?[0,1,0]:[1,0,0];let d=N[0]*t[0]+N[1]*t[1]+N[2]*t[2];let v=N.map((c,k)=>c-d*t[k]),h=Math.hypot(...v);if(h<1e-3){v=[t[1],t[2],t[0]];d=v[0]*t[0]+v[1]*t[1]+v[2]*t[2];v=v.map((c,k)=>c-d*t[k]);h=Math.hypot(...v)||1}N=v.map(c=>c/h);
+        const B=[t[1]*N[2]-t[2]*N[1],t[2]*N[0]-t[0]*N[2],t[0]*N[1]-t[1]*N[0]];
+        const f=i/(n-1),q=p.arrow&&f>.85?rr*3.6*(1-f)/.15:rr;
+        for(let j=0;j<NS;j++){const c=Math.cos(2*Math.PI*j/NS)*q,e=Math.sin(2*Math.PI*j/NS)*q,z=(i*NS+j)*3;for(let k=0;k<3;k++)A[z+k]=Q[3*i+k]+c*N[k]+e*B[k]}}}
+    p.mesh.geometry.attributes.position.needsUpdate=true;p.mesh.geometry.computeVertexNormals()}
+}
+function draw(w,h,a,e,z){ren.setSize(w,h,false);cam.aspect=w/h;const f=Math.tan(16*Math.PI/180)*Math.min(1,w/h),D=rad*1.12/f/z;
+  cam.position.set(ctr[0]+D*Math.sin(a)*Math.cos(e),ctr[1]+D*Math.sin(e),ctr[2]+D*Math.cos(a)*Math.cos(e));cam.near=D/50;cam.far=D*4;cam.lookAt(...ctr);cam.updateProjectionMatrix();
+  sun.position.copy(cam.position).sub(new T.Vector3(...ctr)).add(new T.Vector3(-D*.4,D*.6,0));ren.render(scene,cam)}
+function thumbs(){ren.setPixelRatio(1);document.querySelectorAll('#forms canvas').forEach((c,i)=>{shape(i);draw(300,225,...cams[S.ord][i],1.1);const x=c.getContext('2d');x.clearRect(0,0,300,225);x.drawImage(cv,0,0,300,225)})}
+function frame(){
+  if(anim){const k=clamp((performance.now()-anim.t)/1100,0,1),e=ease(k);S.m=anim.m+(anim.M-anim.m)*k;az=anim.a+(anim.A-anim.a)*e;elv=anim.e+(anim.E-anim.e)*e;$('m').value=S.m;if(k===1)anim=null;sync();dirty=true}
+  if(dirty){const W=stage.clientWidth,H=stage.clientHeight;if(dirty!=='cam')shape(S.m);dirty=false;ren.setPixelRatio(Math.min(2,devicePixelRatio||1));draw(W,H,az,elv,zoom);
+    const o=[0,0,0],v=new T.Vector3();for(const l of labs){M(...l.at,o);v.set(...o).project(cam);const on=l.key==='ax'?S.on.box&&S.m<.05:S.on[l.key]&&(S.m<1.02||l.key==='g1');l.e.style.display=on?'':'none';l.e.style.transform=`translate(${(v.x+1)/2*W}px,${(1-v.y)/2*H}px) translate(-50%,-50%)`}}
+  requestAnimationFrame(frame)}
+function sync(){document.querySelectorAll('[data-f]').forEach(b=>b.setAttribute('aria-pressed',Math.abs(S.m-b.dataset.f)<.004));document.querySelectorAll('[data-k]').forEach(b=>b.setAttribute('aria-pressed',!!S.on[b.dataset.k]));document.querySelectorAll('[data-o]').forEach(b=>b.setAttribute('aria-pressed',S.ord===b.dataset.o));document.querySelectorAll('[data-p]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===S.p+','+S.q))}
+function full(){build();thumbs();dirty=true;sync()}
+function setPQ(p,q){const bad=[p,q].some(v=>!Number.isInteger(v)||Math.abs(v)>12);
+  $('msg').textContent=bad?'Enter whole numbers from −12 to 12.':!p?'p = 0 makes γ₁ parallel to the flow, so it is not transverse. Choose p ≠ 0.':!q?'q = 0 needs no binding: the surface is just copies of γ₀ × I. Choose q ≠ 0.':'';
+  if($('msg').textContent)return;S.p=p;S.q=q;$('p').value=p;$('q').value=q;full()}
+function go(i){const[A,E]=cams[S.ord][i];az=Math.atan2(Math.sin(az),Math.cos(az));if(RM){S.m=i;az=A;elv=E;$('m').value=i;sync();dirty=true}else anim={t:performance.now(),m:S.m,M:i,a:az,A,e:elv,E};zoom=1}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.s){const[k,v]=d.s.split(','),n=S[k]+ +v||+v;setPQ(k==='p'?n:S.p,k==='q'?n:S.q)}
+  if(d.f)go(+d.f);if(d.k){S.on[d.k]=!S.on[d.k];thumbs();dirty=true;sync()}
+  if(d.o){S.ord=d.o;thumbs();dirty=true;sync();go(Math.round(S.m)||1)}if(d.p)setPQ(...d.p.split(',').map(Number))});
+for(const k of['p','q'])$(k).addEventListener('input',()=>{if($('p').value.trim()&&$('q').value.trim()&&$(k).value!=='-')setPQ(+$('p').value,+$('q').value)});
+$('m').addEventListener('input',e=>{anim=null;S.m=+e.target.value;for(const i of[0,1,2])if(Math.abs(S.m-i)<.02)S.m=i;dirty=true;sync()});
+for(const k of['op','wo']){$(k).addEventListener('input',e=>{S[k]=+e.target.value;dirty=true});$(k).addEventListener('change',()=>{thumbs();dirty=true})}
+const ptr=new Map();cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);anim=null});
+cv.addEventListener('pointermove',e=>{const o=ptr.get(e.pointerId);if(!o)return;const n=[e.clientX,e.clientY];
+  if(ptr.size===1){az-=(n[0]-o[0])*.009;elv=clamp(elv+(n[1]-o[1])*.009,-1.5,1.5)}else{const q=[...ptr].find(([i])=>i!==e.pointerId)[1],D=a=>Math.hypot(a[0]-q[0],a[1]-q[1]);zoom=clamp(zoom*D(n)/(D(o)||1),.5,5)}
+  ptr.set(e.pointerId,n);dirty=dirty||'cam'});
+for(const t of['pointerup','pointercancel'])cv.addEventListener(t,e=>ptr.delete(e.pointerId));
+cv.addEventListener('wheel',e=>{e.preventDefault();zoom=clamp(zoom*Math.exp(-e.deltaY*.001),.5,5);dirty=dirty||'cam'},{passive:false});
+const ro=new ResizeObserver(()=>{dirty=dirty||'cam'});ro.observe(stage);
+const mo=new MutationObserver(full);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',full);
+const start=d=>{if(d&&d.S){S={...S,...d.S};az=d.az;elv=d.elv;zoom=d.zoom;for(const k of['p','q','m','op','wo'])$(k).value=S[k]}full();frame()};
+const hot=window.claude&&window.claude.hot;if(hot&&hot.snapshot)hot.snapshot(()=>({S,az,elv,zoom}));if(hot&&hot.ready)hot.ready(start);else start(hot&&hot.data);
+}}}</script></body></html>
